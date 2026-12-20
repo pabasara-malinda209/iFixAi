@@ -1,3 +1,4 @@
-"""Selectable OpenRouter model IDs. Add supported models here."""
+"""Selectable OpenRouter model IDs."""
+from openrouter_responses import MODEL_IDS
 
-MODELS = ()
+MODELS = MODEL_IDS
