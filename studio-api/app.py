@@ -56,13 +56,27 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 import secrets
 from openrouter import review_code
-from openrouter_responses import MODEL_IDS as MODELS
+from openrouter_responses import MODEL_IDS as MODELS, set_runtime_api_key, has_api_key
 
 @app.get('/ai/models')
 def ai_models(authorization: str = Header(default='')):
     workspace_auth(authorization)
     return {'models': list(MODELS)}
 
+
+class ConfigureOpenRouterRequest(BaseModel):
+    api_key: str = Field(min_length=20, max_length=500)
+
+@app.post("/ai/configure")
+def configure_openrouter(body: ConfigureOpenRouterRequest, authorization: str = Header(default="")):
+    workspace_auth(authorization)
+    set_runtime_api_key(body.api_key.strip())
+    return {"configured": has_api_key()}
+
+@app.get("/ai/status")
+def ai_status(authorization: str = Header(default="")):
+    workspace_auth(authorization)
+    return {"configured": has_api_key()}
 
 class ReviewRequest(BaseModel):
     code: str = Field(min_length=1, max_length=16000)
@@ -72,8 +86,7 @@ class ReviewRequest(BaseModel):
 @app.post("/ai/review")
 def ai_review(body: ReviewRequest, authorization: str = Header(default="")):
     access = os.environ.get("STUDIO_ACCESS_TOKEN", "")
-    key = os.environ.get("OPENROUTER_API_KEY", "")
-    if not access or not key:
+    if not access or not has_api_key():
         raise HTTPException(503, "AI review is not configured on the server")
     if not secrets.compare_digest(authorization, "Bearer " + access):
         raise HTTPException(401, "Valid studio access token required")
