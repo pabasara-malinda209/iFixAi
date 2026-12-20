@@ -1,22 +1,13 @@
 """Server-side OpenRouter Responses API client."""
 import json
 import os
-from urllib.request import Request, urlopen
+from openrouter_responses import create_response
 
 def review_code(instruction: str, code: str, model: str | None = None) -> str:
     key = os.environ.get("OPENROUTER_API_KEY", "")
     if not key:
         raise ValueError("OpenRouter is not configured")
-    payload = json.dumps({
-        "model": model or os.environ.get("OPENROUTER_MODEL", "openai/gpt-4o-mini"),
-        "instructions": instruction,
-        "input": code,
-        "max_tokens": 3000
-    }).encode("utf-8")
-    req = Request("https://openrouter.ai/api/v1/responses", data=payload,
-                  headers={"Authorization":"Bearer " + key, "Content-Type":"application/json"}, method="POST")
-    with urlopen(req, timeout=90) as response:
-        result = json.loads(response.read(1000000))
+    result = create_response(model or os.environ.get("OPENROUTER_MODEL", "openai/gpt-4o-mini"), code, instruction)
     # Responses API returns text in output message content blocks.
     answer = result.get("output_text")
     if not isinstance(answer, str):
