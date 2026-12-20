@@ -86,15 +86,27 @@ def ai_review(body: ReviewRequest, authorization: str = Header(default="")):
             instruction += "List findings by severity, or say no issues found. Do not claim a complete security audit."
         payload = json.dumps({
             "model": os.environ.get("OPENROUTER_MODEL", "openai/gpt-4o-mini"),
-            "messages": [{"role":"system","content":instruction},
-                         {"role":"user","content":body.code}],
+            "instructions": instruction,
+            "input": body.code,
             "max_tokens": 3000
         }).encode("utf-8")
-        req = Request("https://openrouter.ai/api/v1/chat/completions", data=payload,
+        req = Request("https://openrouter.ai/api/v1/responses", data=payload,
                       headers={"Authorization":"Bearer " + key, "Content-Type":"application/json"}, method="POST")
         with urlopen(req, timeout=90) as response:
             result = json.loads(response.read(1000000))
-        answer = result["choices"][0]["message"]["content"]
+        # Responses API returns text in output message content blocks.
+        answer = result.get("output_text")
+        if not isinstance(answer, str):
+            answer = "\n".join(
+                part["text"]
+                for item in result.get("output", [])
+                if isinstance(item, dict) and item.get("type") == "message"
+                for part in item.get("content", [])
+                if isinstance(part, dict) and part.get("type") == "output_text"
+                and isinstance(part.get("text"), str)
+            )
+        if not answer.strip():
+            raise ValueError("Provider returned no text")
         if not isinstance(answer, str):
             raise ValueError("Invalid provider response")
         return {"task":body.task, "report":answer}
