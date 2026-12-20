@@ -56,10 +56,18 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 import secrets
 from openrouter import review_code
+from models import MODELS
+
+@app.get('/ai/models')
+def ai_models(authorization: str = Header(default='')):
+    workspace_auth(authorization)
+    return {'models': list(MODELS)}
+
 
 class ReviewRequest(BaseModel):
     code: str = Field(min_length=1, max_length=16000)
     task: Literal["audit", "fix", "chat", "fixcode"]
+    model: str | None = None
 
 @app.post("/ai/review")
 def ai_review(body: ReviewRequest, authorization: str = Header(default="")):
@@ -69,6 +77,8 @@ def ai_review(body: ReviewRequest, authorization: str = Header(default="")):
         raise HTTPException(503, "AI review is not configured on the server")
     if not secrets.compare_digest(authorization, "Bearer " + access):
         raise HTTPException(401, "Valid studio access token required")
+    if body.model is not None and body.model not in MODELS:
+        raise HTTPException(400, "Unsupported model")
     if not lock.acquire(blocking=False):
         raise HTTPException(429, "Another review or demo is running")
     try:
@@ -85,7 +95,7 @@ def ai_review(body: ReviewRequest, authorization: str = Header(default="")):
             instruction += "Suggest a corrected version of the code and explain changes. Do not claim it was tested."
         else:
             instruction += "List findings by severity, or say no issues found. Do not claim a complete security audit."
-        answer = review_code(instruction, body.code)
+        answer = review_code(instruction, body.code, body.model)
         return {"task":body.task, "report":answer}
     except (HTTPError, URLError, TimeoutError, ValueError, KeyError, IndexError, TypeError):
         raise HTTPException(502, "AI provider request failed; check server configuration")
