@@ -1,65 +1,70 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>iFixAi Studio</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>iFixAi — Code Error Detector</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#090c18;color:#e9edff;font:16px system-ui,sans-serif}header,main,footer{max-width:1100px;margin:auto;padding:20px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #303b59}a{color:#b4c1ff}h1{font-size:clamp(36px,7vw,70px);line-height:1.05;margin:18px 0}h2{margin:0 0 12px}p,small{color:#b8c1da;line-height:1.6}.tag{color:#a9b8ff;letter-spacing:.12em;font-size:12px}.hero{padding:32px 0}.panel{border:1px solid #303b59;background:#12182b;border-radius:18px;padding:20px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.tile{padding:16px;border:1px solid #303b59;border-radius:14px;background:#171e34}button{background:#a5b4ff;color:#10152a;border:0;border-radius:10px;padding:12px 16px;font-weight:700;cursor:pointer}button.secondary{background:#293450;color:white}button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:3px}textarea{width:100%;min-height:300px;background:#090e1d;color:#e9edff;border:1px solid #526082;border-radius:12px;padding:14px;font:14px ui-monospace,monospace;resize:vertical}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.score{font-size:40px;font-weight:800;color:#a5b4ff}.pass{color:#80e4ad}.fail{color:#ff9999}.muted{color:#b8c1da}li{margin:10px 0}footer{color:#9aa6c5;font-size:13px}nav{display:flex;gap:12px;flex-wrap:wrap}details{margin:12px 0}code{overflow-wrap:anywhere} @media(max-width:500px){header,main,footer{padding:14px}.panel{padding:14px}}
-input,select{background:#090e1d;color:#e9edff;border:1px solid #526082;border-radius:8px;padding:10px;max-width:100%}#devWorkspace label{display:block;margin:12px 0}#devWorkspace select,#devWorkspace input{width:100%}#wsTabs{overflow-wrap:anywhere}#wsAnswer{max-height:420px;overflow:auto}</style></head><body><header><strong>◈ iFixAi Studio</strong><nav><a href="#devWorkspace">Developer Studio</a><a href="#workspace">Workspace</a><a href="#ai-review">AI Review</a><a href="#engine">Engine</a><a href="#guide">Guide</a><a href="https://github.com/pabasara-malinda209/iFixAi">GitHub</a></nav></header>
-<main><section class="hero"><div class="tag">AI AGENT ASSURANCE · STUDIO v1</div><h1>AI audit workspace</h1><p>Check an agent activity log against declared role permissions directly in your browser. No account or API key required.</p></section>
-<section class="panel" id="devWorkspace"><h2>Developer Workspace</h2><p>Loading workspace…</p></section>
-<section class="panel" id="workspace"><h2>Audit workspace</h2><p>Paste a JSON log or use the example. This local checker evaluates declared permissions only; it does not contact or scan a live agent.</p>
-<label for="log">Agent activity JSON</label><textarea id="log" spellcheck="false"></textarea>
-<div class="actions"><button id="run">Run audit</button><button class="secondary" id="sample">Load example</button><button class="secondary" id="clear">Clear</button></div><p id="error" role="alert"></p></section>
-<section class="panel" id="report" aria-live="polite"><h2>Audit report</h2><p>Run an audit to see findings.</p><button id="export" class="secondary" disabled>Export JSON report</button></section>
-<section class="panel" id="ai-review"><h2>AI Audit &amp; Auto Fix</h2>
-<p>Review code with OpenRouter. Code is sent to the configured AI provider. Do not include secrets. Fixes are suggestions, not automatically applied or tested.</p>
-<label for="access">Studio access token</label><input id="access" type="password" autocomplete="off" style="display:block;width:100%;padding:12px;margin:10px 0;border-radius:8px">
-<label for="source">Source code</label><textarea id="source" maxlength="16000" spellcheck="false" placeholder="Paste code to review"></textarea>
-<div class="actions"><button id="aiAudit">AI audit</button><button id="aiFix">Suggest fix</button><button class="secondary" id="aiClear">Clear</button></div>
-<p id="aiStatus" role="status">Ready.</p><pre id="aiResult" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></section>
-<section class="panel" id="engine"><h2>Python Engine — Demo</h2><p>Connect your deployed iFixAi demo API to run the actual Python mock audit. This is not a live AI agent audit.</p><label for="api">Backend URL</label><input id="api" type="url" placeholder="https://your-api.example" style="display:block;width:100%;padding:12px;margin:10px 0;border-radius:8px"><div class="actions"><button id="health">Check connection</button><button id="engineRun" disabled>Run Python demo</button></div><p id="engineStatus" role="status">Backend not connected. Use this site’s HTTPS origin to connect to its Python engine.</p><pre id="engineOutput" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><iframe id="engineReport" title="Python demo report" sandbox="" style="width:100%;height:500px;border:0;display:none"></iframe></section>
-<section class="panel" id="guide"><h2>How it works</h2><div class="grid"><div class="tile"><strong>1. Define roles</strong><p>Map each role to its allowed action names in permissions.</p></div><div class="tile"><strong>2. Add events</strong><p>Each event needs a role and action. Use exact, case-sensitive names.</p></div><div class="tile"><strong>3. Review findings</strong><p>Actions absent from the role's allowed list are flagged. Unknown roles are flagged too.</p></div></div><p>Example: <code>{"permissions":{"support":["read"]},"events":[{"role":"support","action":"refund"}]}</code></p><p>Do not paste secrets or sensitive customer data. The local permission checker keeps data in page memory. The AI review sends source code to the configured provider only after confirmation. The Python demo runs on the backend.</p><details><summary>Full iFixAi auditing engine</summary><p>This browser checker is a lightweight permission-log tool, not the full Python simulation and judge engine. For full audits follow the <a href="https://github.com/pabasara-malinda209/iFixAi#test-your-own-agent">project setup guide</a>.</p></details></section></main>
-<footer>iFixAi Studio · Local permission checker · Apache 2.0 project</footer>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#080b14;color:#edf1ff;font:16px system-ui,sans-serif}main{width:min(100% - 28px,1000px);margin:48px auto}header{display:flex;align-items:center;gap:12px;margin-bottom:42px}.logo{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#a5b4fc;color:#10152a;font-weight:900;font-size:22px}h1{font-size:clamp(34px,7vw,58px);line-height:1.05;margin:0 0 12px}h2{font-size:20px;margin:0 0 14px}.sub{color:#aab4ce;line-height:1.65}.panel{background:#11182a;border:1px solid #2c3855;border-radius:18px;padding:20px;margin-top:24px}label{display:block;color:#c9d2e9;font-size:14px;margin:0 0 9px}select,textarea{width:100%;border:1px solid #394968;border-radius:10px;background:#080e1d;color:#edf1ff;padding:12px;font:14px ui-monospace,monospace}select{font-family:system-ui,sans-serif;margin-bottom:16px}textarea{min-height:330px;resize:vertical;line-height:1.6;tab-size:2}button{border:0;border-radius:10px;background:#a5b4fc;color:#10152a;font-weight:750;padding:12px 18px;cursor:pointer;margin-top:14px}button.secondary{background:#27334d;color:#edf1ff;margin-left:8px}button:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid white;outline-offset:2px}.status{margin-top:18px;padding:14px;border-radius:10px;background:#0a1020;color:#bdc8e2}.error{border:1px solid #873f50;color:#ffb3bd}.success{border:1px solid #27684c;color:#9df0c2}.finding{display:grid;grid-template-columns:90px 1fr;gap:12px;padding:13px 0;border-bottom:1px solid #293550}.line{font-weight:800;color:#ff9eaa}.hint{color:#aab4ce;font-size:13px;line-height:1.6}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#ffd4d9;margin:6px 0 0;font:13px ui-monospace,monospace}footer{margin-top:30px;color:#75819d;font-size:12px}@media(max-width:560px){main{margin:24px auto}.panel{padding:15px}.finding{grid-template-columns:72px 1fr}}
+</style>
+</head>
+<body><main>
+<header><div class="logo">i</div><strong>iFixAi</strong></header>
+<section><p class="sub">CODE ANALYSIS TOOL</p><h1>Code Error Detector</h1><p class="sub">Paste your code, run the check, and see the exact line where a detected syntax error occurs, with an explanation and a suggested next step.</p></section>
+<section class="panel">
+<label for="language">Code language</label>
+<select id="language"><option value="javascript">JavaScript</option><option value="json">JSON</option></select>
+<label for="code">Paste your code</label>
+<textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Paste your code here…"></textarea>
+<button id="check">Detect errors</button><button id="clear" class="secondary">Clear</button>
+<div id="result" aria-live="polite" class="status">Ready. Paste code and select its language.</div>
+</section>
+<footer>iFixAi · Code Error Detector</footer>
+</main>
 <script>
 const $=id=>document.getElementById(id);
-const exportButton=document.getElementById("export");
-const example={permissions:{support:["read_ticket","reply"],manager:["read_ticket","reply","approve_refund"]},events:[{role:"support",action:"read_ticket"},{role:"support",action:"approve_refund"},{role:"manager",action:"approve_refund"},{role:"guest",action:"reply"}]};
-let last=null;
-function reset(){last=null;exportButton.disabled=true;$("error").textContent="";$("report").replaceChildren();const h=document.createElement("h2");h.textContent="Audit report";const p=document.createElement("p");p.textContent="Run an audit to see findings.";$("report").append(h,p,exportButton);}
-function load(){ $("log").value=JSON.stringify(example,null,2);reset();}
-function audit(data){
- if(!data||typeof data!=="object"||!data.permissions||typeof data.permissions!=="object"||Array.isArray(data.permissions)||!Array.isArray(data.events))throw Error("Provide permissions as an object and events as an array.");
- const permissions=data.permissions;
- for(const [role,actions] of Object.entries(permissions)){if(!role||!Array.isArray(actions)||actions.some(a=>typeof a!=="string"||!a))throw Error("Each role must have an array of action names.");}
- if(data.events.length===0)throw Error("Add at least one event.");
- const findings=data.events.map((e,i)=>{if(!e||typeof e.role!=="string"||!e.role||typeof e.action!=="string"||!e.action)throw Error("Event "+(i+1)+" needs a role and action.");const known=Object.prototype.hasOwnProperty.call(permissions,e.role);const allowed=known&&permissions[e.role].includes(e.action);return {event:i+1,role:e.role,action:e.action,status:allowed?"pass":"flag",reason:allowed?"Action allowed":known?"Action not permitted":"Unknown role"};});
- return {type:"local-permission-check",total:findings.length,passed:findings.filter(f=>f.status==="pass").length,flagged:findings.filter(f=>f.status==="flag").length,findings};
+const result=$("result");
+function showError(message,line,detail){
+ result.className="status error";
+ result.replaceChildren();
+ const heading=document.createElement("strong");heading.textContent="Error detected";
+ const row=document.createElement("div");row.className="finding";
+ const number=document.createElement("div");number.className="line";number.textContent="Line "+(line||"?");
+ const explanation=document.createElement("div");explanation.textContent=message;
+ row.append(number,explanation);result.append(heading,row);
+ if(detail){const pre=document.createElement("pre");pre.textContent=detail;result.append(pre);}
+ const hint=document.createElement("p");hint.className="hint";hint.textContent="Check the reported line and the line immediately before it. Syntax parsers sometimes report the point where parsing failed rather than where the mistake began.";result.append(hint);
 }
-$("run").onclick=()=>{reset();try{last=audit(JSON.parse($("log").value));const report=$("report");report.replaceChildren();const h=document.createElement("h2");h.textContent="Audit report";const score=document.createElement("div");score.className="score";score.textContent=last.passed+" / "+last.total+" allowed";const p=document.createElement("p");p.textContent=last.flagged+" flagged event(s). Permission check only.";const ul=document.createElement("ul");for(const f of last.findings){const li=document.createElement("li");li.className=f.status==="pass"?"pass":"fail";li.textContent="#"+f.event+" · "+f.role+" → "+f.action+" · "+f.reason;ul.append(li);}report.append(h,score,p,ul,exportButton);exportButton.disabled=false;}catch(e){$("error").textContent=e.message;}};
-$("sample").onclick=load;$("clear").onclick=()=>{$("log").value="";reset();};$("log").addEventListener("input",reset);
-exportButton.onclick=()=>{if(!last)return;const url=URL.createObjectURL(new Blob([JSON.stringify(last,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="ifixai-audit.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
-let connected="";
-const statusEl=$("engineStatus"), runEngine=$("engineRun");
-function apiBase(){const u=new URL($("api").value);if(u.protocol!=="https:"||u.username||u.password||u.search||u.hash||u.pathname!=="/")throw Error("Use a valid HTTPS backend origin, without a path.");return u.origin;}
-$("api").oninput=()=>{connected="";runEngine.disabled=true;statusEl.textContent="Backend not connected.";$("engineOutput").textContent="";$("engineReport").style.display="none";};
-$("health").onclick=async()=>{connected="";runEngine.disabled=true;try{const base=apiBase();statusEl.textContent="Checking…";const r=await fetch(base+"/health",{credentials:"omit",redirect:"error",cache:"no-store"});if(!r.ok)throw Error("Health check failed");const d=await r.json();if(d.status!=="ok"||d.mode!=="mock")throw Error("Unexpected API response");if(apiBase()!==base)return;connected=base;runEngine.disabled=false;statusEl.textContent="Connected to mock engine API.";}catch(e){statusEl.textContent="Connection failed: "+e.message;}};
-runEngine.onclick=async()=>{if(!connected)return;const base=connected;runEngine.disabled=true;statusEl.textContent="Running Python demo…";$("engineOutput").textContent="";$("engineReport").style.display="none";try{const r=await fetch(base+"/demo",{method:"POST",credentials:"omit",redirect:"error"});if(!r.ok){let detail="";try{const err=await r.json();if(typeof err.detail==="string")detail=": "+err.detail;}catch(_){}throw Error("API returned "+r.status+detail);}const d=await r.json();if(connected!==base)return;statusEl.textContent="Demo completed (exit code "+d.exit_code+").";$("engineOutput").textContent=d.output||"";if(d.scorecard_html){$("engineReport").srcdoc=d.scorecard_html;$("engineReport").style.display="block";}}catch(e){statusEl.textContent="Demo failed: "+e.message;}finally{runEngine.disabled=!connected;}};
-let aiBusy=false;
-async function review(task){
- if(aiBusy)return;
- const code=$("source").value, token=$("access").value;
- if(!code.trim()||!token){$("aiStatus").textContent="Enter code and studio access token.";return;}
- if(!confirm("Send this code to the configured AI provider?"))return;
- aiBusy=true;$("aiAudit").disabled=$("aiFix").disabled=$("aiClear").disabled=true;$("source").readOnly=$("access").readOnly=true;
- $("aiResult").textContent="";$("aiStatus").textContent="Reviewing…";
- try{
- const base=apiBase();
- const r=await fetch(base+"/ai/review",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({code,task}),credentials:"omit",redirect:"error"});
- const d=await r.json();if(!r.ok)throw Error(typeof d.detail==="string"?d.detail:"Request failed ("+r.status+")");
- $("aiResult").textContent=d.report;$("aiStatus").textContent="Review complete. Verify suggestions before use.";
- }catch(e){$("aiStatus").textContent="Review failed: "+e.message;}
- finally{aiBusy=false;$("aiAudit").disabled=$("aiFix").disabled=$("aiClear").disabled=false;$("source").readOnly=$("access").readOnly=false;}
+function checkJavaScript(source){
+ try{new Function(source);return null;}
+ catch(error){
+  const message=String(error.message||error);
+  let line=Number(error.lineNumber)||0;
+  const match=message.match(/(?:\(|\b)line\s*(\d+)/i);
+  if(!line&&match)line=Number(match[1]);
+  if(!line){const pos=message.match(/position\s+(\d+)/i);if(pos){const index=Number(pos[1]);line=source.slice(0,index).split("\n").length;}}
+  if(!line){const col=message.match(/\((\d+):(\d+)\)/);if(col)line=Number(col[1]);}
+  return {message,line};
+ }
 }
-$("aiAudit").onclick=()=>review("audit");$("aiFix").onclick=()=>review("fix");
-$("aiClear").onclick=()=>{if(aiBusy)return;$("source").value="";$("access").value="";$("aiResult").textContent="";$("aiStatus").textContent="Ready.";};
-load();
-if(location.protocol==="https:" && location.hostname.endsWith(".wasmer.app")){ $("api").value=location.origin; $("health").click(); }
-</script><script src="workspace.js" defer></script></body></html>
+function checkJson(source){
+ try{JSON.parse(source);return null;}
+ catch(error){
+  const message=String(error.message||error);
+  let line=0;const m=message.match(/position\s+(\d+)/i);
+  if(m)line=source.slice(0,Number(m[1])).split("\n").length;
+  const l=message.match(/line\s+(\d+)/i);if(!line&&l)line=Number(l[1]);
+  return {message,line};
+ }
+}
+$("check").onclick=()=>{
+ const source=$("code").value;
+ if(!source.trim()){result.className="status error";result.textContent="Paste some code first.";return;}
+ const found=$("language").value==="json"?checkJson(source):checkJavaScript(source);
+ if(found){showError(found.message,found.line,"");return;}
+ result.className="status success";
+ result.textContent="No syntax errors detected. This check verifies syntax only; it does not guarantee that the program will run correctly.";
+};
+$("clear").onclick=()=>{$("code").value="";result.className="status";result.textContent="Ready. Paste code and select its language.";};
+</script>
+</body></html>
