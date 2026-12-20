@@ -15,6 +15,8 @@ root.innerHTML=`
 <div id="wsMonaco" style="height:420px;display:none;border:1px solid #526082"></div>
 <textarea id="wsEditor" spellcheck="false" placeholder="Open a file to edit"></textarea>
 <div class="actions"><button id="wsCommit">Commit current file</button></div>
+<label>AI model <select id="wsModel"><option value="">Server default</option></select></label>
+<button id="wsLoadModels">Load models</button>
 <label>Ask AI about this file <textarea id="wsQuestion" style="min-height:75px" placeholder="Your coding question"></textarea></label>
 <div class="actions"><button id="wsChat">Ask AI</button><button id="wsFix">Suggest fix</button><button id="wsApply" disabled>Apply suggested fix</button></div>
 <pre id="wsAnswer" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>`;
@@ -40,7 +42,8 @@ action("Connect",async()=>{if([...tabs.values()].some(f=>f.content!==f.original)
 action("Tree",async()=>{const q=new URLSearchParams({repo:el("Repo").value,branch:el("Branch").value});const d=await api("/workspace/tree?"+q);fill(el("Files"),[["","Select file"],...d.files.map(p=>[p,p])]);status(d.truncated?"File list truncated by GitHub.":"Files loaded.");});
 action("Open",async()=>{const repo=el("Repo").value,branch=el("Branch").value,path=el("Files").value;if(!repo||!branch||!path)throw Error("Select repository, branch and file.");save();const k=JSON.stringify([repo,branch,path]);if(!tabs.has(k)){const d=await api("/workspace/file?"+new URLSearchParams({repo,branch,path}));tabs.set(k,{repo,branch,path,sha:d.sha,content:d.content,original:d.content});}active=k;setValue(current().content);language(path);proposal=null;el("Apply").disabled=true;render();status("File opened.");});
 action("Commit",async()=>{const f=current();if(!f)throw Error("Open a file first.");save();if(f.content===f.original)throw Error("No changes.");if(!confirm("Commit "+f.path+" to "+f.repo+" / "+f.branch+"?"))return;const d=await api("/workspace/commit",{repo:f.repo,branch:f.branch,path:f.path,sha:f.sha,content:f.content,message:"Update "+f.path+" via iFixAi Studio"});f.sha=d.sha;f.original=f.content;render();status("Committed: "+d.commit);});
-async function ai(task,code){if(!confirm("Send this code to the configured AI provider?"))throw Error("Cancelled.");return await api("/ai/review",{task,code});}
+action("LoadModels",async()=>{const d=await api("/ai/models");fill(el("Model"),[["","Server default"],...d.models.map(m=>[m,m])]);status("Models loaded.");});
+async function ai(task,code){if(!confirm("Send this code to the configured AI provider?"))throw Error("Cancelled.");return await api("/ai/review",{task,code,model:el("Model").value||null});}
 action("Chat",async()=>{if(!current())throw Error("Open a file first.");save();const q=el("Question").value.trim();if(!q)throw Error("Enter a question.");const d=await ai("chat",("Question: "+q+"\n\nCode:\n"+current().content).slice(0,16000));el("Answer").textContent=d.report;status("AI response ready.");});
 action("Fix",async()=>{if(!current())throw Error("Open a file first.");save();if(current().content.length>16000)throw Error("AI limit is 16000 characters.");const d=await ai("fixcode",current().content);proposal={key:active,original:current().content,code:d.report};el("Answer").textContent=d.report;el("Apply").disabled=false;status("Review the suggested code before applying.");});
 action("Apply",async()=>{save();if(!proposal||proposal.key!==active||proposal.original!==current()?.content)throw Error("File changed; request a new fix.");if(!confirm("Replace editor content with AI suggestion?"))return;setValue(proposal.code);save();proposal=null;el("Apply").disabled=true;render();status("Applied locally. Review and test before committing.");});
