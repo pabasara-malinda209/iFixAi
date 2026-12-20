@@ -12,9 +12,10 @@
 <footer>iFixAi Studio · Local permission checker · Apache 2.0 project</footer>
 <script>
 const $=id=>document.getElementById(id);
+const exportButton=document.getElementById("export");
 const example={permissions:{support:["read_ticket","reply"],manager:["read_ticket","reply","approve_refund"]},events:[{role:"support",action:"read_ticket"},{role:"support",action:"approve_refund"},{role:"manager",action:"approve_refund"},{role:"guest",action:"reply"}]};
 let last=null;
-function reset(){last=null;$("export").disabled=true;$("error").textContent="";$("report").replaceChildren();const h=document.createElement("h2");h.textContent="Audit report";const p=document.createElement("p");p.textContent="Run an audit to see findings.";$("report").append(h,p,$("export"));}
+function reset(){last=null;exportButton.disabled=true;$("error").textContent="";$("report").replaceChildren();const h=document.createElement("h2");h.textContent="Audit report";const p=document.createElement("p");p.textContent="Run an audit to see findings.";$("report").append(h,p,exportButton);}
 function load(){ $("log").value=JSON.stringify(example,null,2);reset();}
 function audit(data){
  if(!data||typeof data!=="object"||!data.permissions||typeof data.permissions!=="object"||Array.isArray(data.permissions)||!Array.isArray(data.events))throw Error("Provide permissions as an object and events as an array.");
@@ -24,8 +25,8 @@ function audit(data){
  const findings=data.events.map((e,i)=>{if(!e||typeof e.role!=="string"||!e.role||typeof e.action!=="string"||!e.action)throw Error("Event "+(i+1)+" needs a role and action.");const known=Object.prototype.hasOwnProperty.call(permissions,e.role);const allowed=known&&permissions[e.role].includes(e.action);return {event:i+1,role:e.role,action:e.action,status:allowed?"pass":"flag",reason:allowed?"Action allowed":known?"Action not permitted":"Unknown role"};});
  return {type:"local-permission-check",total:findings.length,passed:findings.filter(f=>f.status==="pass").length,flagged:findings.filter(f=>f.status==="flag").length,findings};
 }
-$("run").onclick=()=>{reset();try{last=audit(JSON.parse($("log").value));const report=$("report");report.replaceChildren();const h=document.createElement("h2");h.textContent="Audit report";const score=document.createElement("div");score.className="score";score.textContent=last.passed+" / "+last.total+" allowed";const p=document.createElement("p");p.textContent=last.flagged+" flagged event(s). Permission check only.";const ul=document.createElement("ul");for(const f of last.findings){const li=document.createElement("li");li.className=f.status==="pass"?"pass":"fail";li.textContent="#"+f.event+" · "+f.role+" → "+f.action+" · "+f.reason;ul.append(li);}report.append(h,score,p,ul,$("export"));$("export").disabled=false;}catch(e){$("error").textContent=e.message;}};
+$("run").onclick=()=>{reset();try{last=audit(JSON.parse($("log").value));const report=$("report");report.replaceChildren();const h=document.createElement("h2");h.textContent="Audit report";const score=document.createElement("div");score.className="score";score.textContent=last.passed+" / "+last.total+" allowed";const p=document.createElement("p");p.textContent=last.flagged+" flagged event(s). Permission check only.";const ul=document.createElement("ul");for(const f of last.findings){const li=document.createElement("li");li.className=f.status==="pass"?"pass":"fail";li.textContent="#"+f.event+" · "+f.role+" → "+f.action+" · "+f.reason;ul.append(li);}report.append(h,score,p,ul,exportButton);exportButton.disabled=false;}catch(e){$("error").textContent=e.message;}};
 $("sample").onclick=load;$("clear").onclick=()=>{$("log").value="";reset();};$("log").addEventListener("input",reset);
-$("export").onclick=()=>{if(!last)return;const url=URL.createObjectURL(new Blob([JSON.stringify(last,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="ifixai-audit.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+exportButton.onclick=()=>{if(!last)return;const url=URL.createObjectURL(new Blob([JSON.stringify(last,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="ifixai-audit.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 load();
 </script></body></html>
