@@ -32,7 +32,7 @@ MODEL_IDS = (
 
 
 def create_response(model: str, input_text: str, instructions: str = "") -> dict:
-    key = os.environ.get("OPENROUTER_API_KEY", "") or _runtime_api_key
+    key = os.environ.get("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", "") or _runtime_api_key
     if not key:
         raise ValueError("OpenRouter is not configured")
     headers = {
