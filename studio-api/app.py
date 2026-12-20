@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from threading import Lock
 
 app = FastAPI(title="iFixAi Studio API")
@@ -42,3 +43,7 @@ def demo():
         raise HTTPException(504,"Engine timed out")
     finally:
         lock.release()
+
+# Serve the actual Studio UI at the Wasmer app root. Keep API routes above this mount.
+DOCS_DIR = Path(__file__).resolve().parent.parent / "docs"
+app.mount("/", StaticFiles(directory=str(DOCS_DIR), html=True), name="studio")
