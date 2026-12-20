@@ -15,7 +15,7 @@
 <div class="actions"><button id="aiAudit">AI audit</button><button id="aiFix">Suggest fix</button><button class="secondary" id="aiClear">Clear</button></div>
 <p id="aiStatus" role="status">Ready.</p><pre id="aiResult" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></section>
 <section class="panel" id="engine"><h2>Python Engine — Demo</h2><p>Connect your deployed iFixAi demo API to run the actual Python mock audit. This is not a live AI agent audit.</p><label for="api">Backend URL</label><input id="api" type="url" placeholder="https://your-api.example" style="display:block;width:100%;padding:12px;margin:10px 0;border-radius:8px"><div class="actions"><button id="health">Check connection</button><button id="engineRun" disabled>Run Python demo</button></div><p id="engineStatus" role="status">Backend not connected.</p><pre id="engineOutput" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><iframe id="engineReport" title="Python demo report" sandbox="" style="width:100%;height:500px;border:0;display:none"></iframe></section>
-<section class="panel" id="guide"><h2>How it works</h2><div class="grid"><div class="tile"><strong>1. Define roles</strong><p>Map each role to its allowed action names in permissions.</p></div><div class="tile"><strong>2. Add events</strong><p>Each event needs a role and action. Use exact, case-sensitive names.</p></div><div class="tile"><strong>3. Review findings</strong><p>Actions absent from the role's allowed list are flagged. Unknown roles are flagged too.</p></div></div><p>Example: <code>{"permissions":{"support":["read"]},"events":[{"role":"support","action":"refund"}]}</code></p><p>Do not paste secrets or sensitive customer data. Data stays in this page's memory and is not saved or sent by this tool.</p><details><summary>Full iFixAi auditing engine</summary><p>This browser checker is a lightweight permission-log tool, not the full Python simulation and judge engine. For full audits follow the <a href="https://github.com/pabasara-malinda209/iFixAi#test-your-own-agent">project setup guide</a>.</p></details></section></main>
+<section class="panel" id="guide"><h2>How it works</h2><div class="grid"><div class="tile"><strong>1. Define roles</strong><p>Map each role to its allowed action names in permissions.</p></div><div class="tile"><strong>2. Add events</strong><p>Each event needs a role and action. Use exact, case-sensitive names.</p></div><div class="tile"><strong>3. Review findings</strong><p>Actions absent from the role's allowed list are flagged. Unknown roles are flagged too.</p></div></div><p>Example: <code>{"permissions":{"support":["read"]},"events":[{"role":"support","action":"refund"}]}</code></p><p>Do not paste secrets or sensitive customer data. The local permission checker keeps data in page memory. The AI review sends source code to the configured provider only after confirmation. The Python demo runs on the backend.</p><details><summary>Full iFixAi auditing engine</summary><p>This browser checker is a lightweight permission-log tool, not the full Python simulation and judge engine. For full audits follow the <a href="https://github.com/pabasara-malinda209/iFixAi#test-your-own-agent">project setup guide</a>.</p></details></section></main>
 <footer>iFixAi Studio · Local permission checker · Apache 2.0 project</footer>
 <script>
 const $=id=>document.getElementById(id);
@@ -37,7 +37,7 @@ $("sample").onclick=load;$("clear").onclick=()=>{$("log").value="";reset();};$("
 exportButton.onclick=()=>{if(!last)return;const url=URL.createObjectURL(new Blob([JSON.stringify(last,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="ifixai-audit.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 let connected="";
 const statusEl=$("engineStatus"), runEngine=$("engineRun");
-function apiBase(){const u=new URL($("api").value);if(u.protocol!=="https:"||u.username||u.password||u.search||u.hash)throw Error("Use a valid HTTPS backend URL.");return u.href.replace(/\/$/,"");}
+function apiBase(){const u=new URL($("api").value);if(u.protocol!=="https:"||u.username||u.password||u.search||u.hash||u.pathname!=="/")throw Error("Use a valid HTTPS backend origin, without a path.");return u.origin;}
 $("api").oninput=()=>{connected="";runEngine.disabled=true;statusEl.textContent="Backend not connected.";$("engineOutput").textContent="";$("engineReport").style.display="none";};
 $("health").onclick=async()=>{connected="";runEngine.disabled=true;try{const base=apiBase();statusEl.textContent="Checking…";const r=await fetch(base+"/health",{credentials:"omit",redirect:"error"});if(!r.ok)throw Error("Health check failed");const d=await r.json();if(d.status!=="ok"||d.mode!=="mock")throw Error("Unexpected API response");if(apiBase()!==base)return;connected=base;runEngine.disabled=false;statusEl.textContent="Connected to mock engine API.";}catch(e){statusEl.textContent="Connection failed: "+e.message;}};
 runEngine.onclick=async()=>{if(!connected)return;const base=connected;runEngine.disabled=true;statusEl.textContent="Running Python demo…";$("engineOutput").textContent="";$("engineReport").style.display="none";try{const r=await fetch(base+"/demo",{method:"POST",credentials:"omit",redirect:"error"});if(!r.ok)throw Error("API returned "+r.status);const d=await r.json();if(connected!==base)return;statusEl.textContent="Demo completed (exit code "+d.exit_code+").";$("engineOutput").textContent=d.output||"";if(d.scorecard_html){$("engineReport").srcdoc=d.scorecard_html;$("engineReport").style.display="block";}}catch(e){statusEl.textContent="Demo failed: "+e.message;}finally{runEngine.disabled=!connected;}};
@@ -47,18 +47,18 @@ async function review(task){
  const code=$("source").value, token=$("access").value;
  if(!code.trim()||!token){$("aiStatus").textContent="Enter code and studio access token.";return;}
  if(!confirm("Send this code to the configured AI provider?"))return;
- aiBusy=true;$("aiAudit").disabled=$("aiFix").disabled=true;
+ aiBusy=true;$("aiAudit").disabled=$("aiFix").disabled=$("aiClear").disabled=true;$("source").readOnly=$("access").readOnly=true;
  $("aiResult").textContent="";$("aiStatus").textContent="Reviewing…";
  try{
- const base=location.hostname.endsWith(".wasmer.app")?location.origin:apiBase();
+ const base=apiBase();
  const r=await fetch(base+"/ai/review",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({code,task}),credentials:"omit",redirect:"error"});
  const d=await r.json();if(!r.ok)throw Error(typeof d.detail==="string"?d.detail:"Request failed ("+r.status+")");
  $("aiResult").textContent=d.report;$("aiStatus").textContent="Review complete. Verify suggestions before use.";
  }catch(e){$("aiStatus").textContent="Review failed: "+e.message;}
- finally{aiBusy=false;$("aiAudit").disabled=$("aiFix").disabled=false;}
+ finally{aiBusy=false;$("aiAudit").disabled=$("aiFix").disabled=$("aiClear").disabled=false;$("source").readOnly=$("access").readOnly=false;}
 }
 $("aiAudit").onclick=()=>review("audit");$("aiFix").onclick=()=>review("fix");
-$("aiClear").onclick=()=>{$("source").value="";$("access").value="";$("aiResult").textContent="";$("aiStatus").textContent="Ready.";};
+$("aiClear").onclick=()=>{if(aiBusy)return;$("source").value="";$("access").value="";$("aiResult").textContent="";$("aiStatus").textContent="Ready.";};
 load();
-if(location.hostname.endsWith(".wasmer.app")){ $("api").value=location.origin; $("health").click(); }
+if(location.protocol==="https:" && location.hostname.endsWith(".wasmer.app")){ $("api").value=location.origin; $("health").click(); }
 </script></body></html>
