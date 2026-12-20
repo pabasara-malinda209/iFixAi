@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from threading import Lock
 
 app = FastAPI(title="iFixAi Studio API")
-app.add_middleware(CORSMiddleware, allow_origins=["https://pabasara-malinda209.github.io"], allow_methods=["GET","POST"], allow_headers=["Content-Type"])
+app.add_middleware(CORSMiddleware, allow_origins=["https://pabasara-malinda209.github.io"], allow_methods=["GET","POST"], allow_headers=["Content-Type","Authorization"])
 lock = Lock()
 
 @app.get("/health")
