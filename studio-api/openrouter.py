@@ -3,12 +3,12 @@ import json
 import os
 from urllib.request import Request, urlopen
 
-def review_code(instruction: str, code: str) -> str:
+def review_code(instruction: str, code: str, model: str | None = None) -> str:
     key = os.environ.get("OPENROUTER_API_KEY", "")
     if not key:
         raise ValueError("OpenRouter is not configured")
     payload = json.dumps({
-        "model": os.environ.get("OPENROUTER_MODEL", "openai/gpt-4o-mini"),
+        "model": model or os.environ.get("OPENROUTER_MODEL", "openai/gpt-4o-mini"),
         "instructions": instruction,
         "input": code,
         "max_tokens": 3000
