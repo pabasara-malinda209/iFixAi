@@ -21,6 +21,7 @@
 </section>
 <footer>iFixAi · Code Error Detector</footer>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/acorn@8.15.0/dist/acorn.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const result=$("result");
@@ -33,17 +34,33 @@ function showError(message,line,detail){
  const explanation=document.createElement("div");explanation.textContent=message;
  row.append(number,explanation);result.append(heading,row);
  if(detail){const pre=document.createElement("pre");pre.textContent=detail;result.append(pre);}
+ if(line){
+  const lines=$("code").value.split("\\n");
+  const snippet=document.createElement("pre");
+  snippet.textContent=lines[line-1]!==undefined?String(line)+": "+lines[line-1]:"";
+  if(snippet.textContent)result.append(snippet);
+ }
  const hint=document.createElement("p");hint.className="hint";hint.textContent="Check the reported line and the line immediately before it. Syntax parsers sometimes report the point where parsing failed rather than where the mistake began.";result.append(hint);
 }
 function checkJavaScript(source){
- try{new Function(source);return null;}
- catch(error){
+ try{
+  if(window.acorn){
+   window.acorn.parse(source,{ecmaVersion:"latest",sourceType:"script",locations:true});
+  }else{
+   new Function(source);
+  }
+  return null;
+ }catch(error){
   const message=String(error.message||error);
-  let line=Number(error.lineNumber)||0;
-  const match=message.match(/(?:\(|\b)line\s*(\d+)/i);
-  if(!line&&match)line=Number(match[1]);
-  if(!line){const pos=message.match(/position\s+(\d+)/i);if(pos){const index=Number(pos[1]);line=source.slice(0,index).split("\n").length;}}
-  if(!line){const col=message.match(/\((\d+):(\d+)\)/);if(col)line=Number(col[1]);}
+  let line=Number(error.loc&&error.loc.line)||Number(error.lineNumber)||0;
+  if(!line){
+   const match=message.match(/(?:\\(|\\b)line\\s*(\\d+)/i);
+   if(match)line=Number(match[1]);
+  }
+  if(!line){
+   const pos=message.match(/position\\s+(\\d+)/i);
+   if(pos)line=source.slice(0,Number(pos[1])).split("\\n").length;
+  }
   return {message,line};
  }
 }
