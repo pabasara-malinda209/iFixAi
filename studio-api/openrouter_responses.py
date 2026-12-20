@@ -11,7 +11,7 @@ def set_runtime_api_key(value: str) -> None:
     _runtime_api_key = value.strip()
 
 def has_api_key() -> bool:
-    return bool(os.environ.get("OPENROUTER_API_KEY") or _runtime_api_key)
+    return bool(os.environ.get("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") or _runtime_api_key)
 
 
 MODEL_IDS = (
