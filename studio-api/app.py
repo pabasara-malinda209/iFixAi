@@ -55,6 +55,7 @@ from typing import Literal
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 import secrets
+from openrouter import review_code
 
 class ReviewRequest(BaseModel):
     code: str = Field(min_length=1, max_length=16000)
@@ -84,31 +85,7 @@ def ai_review(body: ReviewRequest, authorization: str = Header(default="")):
             instruction += "Suggest a corrected version of the code and explain changes. Do not claim it was tested."
         else:
             instruction += "List findings by severity, or say no issues found. Do not claim a complete security audit."
-        payload = json.dumps({
-            "model": os.environ.get("OPENROUTER_MODEL", "openai/gpt-4o-mini"),
-            "instructions": instruction,
-            "input": body.code,
-            "max_tokens": 3000
-        }).encode("utf-8")
-        req = Request("https://openrouter.ai/api/v1/responses", data=payload,
-                      headers={"Authorization":"Bearer " + key, "Content-Type":"application/json"}, method="POST")
-        with urlopen(req, timeout=90) as response:
-            result = json.loads(response.read(1000000))
-        # Responses API returns text in output message content blocks.
-        answer = result.get("output_text")
-        if not isinstance(answer, str):
-            answer = "\n".join(
-                part["text"]
-                for item in result.get("output", [])
-                if isinstance(item, dict) and item.get("type") == "message"
-                for part in item.get("content", [])
-                if isinstance(part, dict) and part.get("type") == "output_text"
-                and isinstance(part.get("text"), str)
-            )
-        if not answer.strip():
-            raise ValueError("Provider returned no text")
-        if not isinstance(answer, str):
-            raise ValueError("Invalid provider response")
+        answer = review_code(instruction, body.code)
         return {"task":body.task, "report":answer}
     except (HTTPError, URLError, TimeoutError, ValueError, KeyError, IndexError, TypeError):
         raise HTTPException(502, "AI provider request failed; check server configuration")
