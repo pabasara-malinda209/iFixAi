@@ -5,7 +5,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Header, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from threading import Lock
@@ -15,7 +15,9 @@ app.add_middleware(CORSMiddleware, allow_origins=["https://pabasara-malinda209.g
 lock = Lock()
 
 @app.get("/health")
-def health():
+def health(response: Response = None):
+    if response is not None:
+        response.headers["Cache-Control"] = "no-store"
     return {"status": "ok", "mode": "mock"}
 
 def command(args, cwd):
@@ -41,6 +43,8 @@ def demo():
             return {"mode":"mock","exit_code":r.returncode,"output":r.stdout[-20000:],"scorecard_html":report.read_text(encoding="utf-8")}
     except subprocess.TimeoutExpired:
         raise HTTPException(504,"Engine timed out")
+    except OSError:
+        raise HTTPException(503,"Engine process is unavailable on this host")
     finally:
         lock.release()
 
@@ -57,7 +61,7 @@ class ReviewRequest(BaseModel):
     task: Literal["audit", "fix"]
 
 @app.post("/ai/review")
-def ai_review(body: ReviewRequest, authorization: str = __import__("fastapi").Header(default="")):
+def ai_review(body: ReviewRequest, authorization: str = Header(default="")):
     access = os.environ.get("STUDIO_ACCESS_TOKEN", "")
     key = os.environ.get("OPENROUTER_API_KEY", "")
     if not access or not key:
@@ -88,7 +92,7 @@ def ai_review(body: ReviewRequest, authorization: str = __import__("fastapi").He
         if not isinstance(answer, str):
             raise ValueError("Invalid provider response")
         return {"task":body.task, "report":answer}
-    except (HTTPError, URLError, TimeoutError, ValueError, KeyError, IndexError):
+    except (HTTPError, URLError, TimeoutError, ValueError, KeyError, IndexError, TypeError):
         raise HTTPException(502, "AI provider request failed; check server configuration")
     finally:
         lock.release()
