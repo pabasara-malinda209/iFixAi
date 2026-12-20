@@ -1,17 +1,18 @@
 """Server-side OpenRouter Responses API transport."""
-import json
 import os
-from urllib.request import Request, urlopen
+import requests
 
 
 _runtime_api_key = ""
+
 
 def set_runtime_api_key(value: str) -> None:
     global _runtime_api_key
     _runtime_api_key = value.strip()
 
+
 def has_api_key() -> bool:
-    return bool(os.environ.get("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") or _runtime_api_key)
+    return bool(os.environ.get("OPENROUTER_API_KEY", "").strip() or _runtime_api_key)
 
 
 MODEL_IDS = (
@@ -32,24 +33,31 @@ MODEL_IDS = (
 
 
 def create_response(model: str, input_text: str, instructions: str = "") -> dict:
-    key = os.environ.get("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", "") or _runtime_api_key
-    if not key:
+    # Keep the API key server-side. Never put a real key in this source file.
+    api_key = os.environ.get("OPENROUTER_API_KEY", "").strip() or _runtime_api_key
+    if not api_key:
         raise ValueError("OpenRouter is not configured")
+
     headers = {
-        "Authorization": "Bearer " + key,
+        "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
     }
-    site_url = os.environ.get("OPENROUTER_SITE_URL", "")
-    site_name = os.environ.get("OPENROUTER_SITE_NAME", "")
+    site_url = os.environ.get("OPENROUTER_SITE_URL", "").strip()
+    site_name = os.environ.get("OPENROUTER_SITE_NAME", "").strip()
     if site_url:
         headers["HTTP-Referer"] = site_url
     if site_name:
         headers["X-OpenRouter-Title"] = site_name
+
     payload = {"model": model, "input": input_text}
     if instructions:
         payload["instructions"] = instructions
-    req = Request("https://openrouter.ai/api/v1/responses",
-                  data=json.dumps(payload).encode("utf-8"),
-                  headers=headers, method="POST")
-    with urlopen(req, timeout=90) as response:
-        return json.loads(response.read(1000000))
+
+    response = requests.post(
+        url="https://openrouter.ai/api/v1/responses",
+        headers=headers,
+        json=payload,
+        timeout=90,
+    )
+    response.raise_for_status()
+    return response.json()
