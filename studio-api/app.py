@@ -97,6 +97,86 @@ def ai_review(body: ReviewRequest, authorization: str = Header(default="")):
     finally:
         lock.release()
 
+
+# Workspace: server-owned GitHub credential; never sent to the browser.
+from urllib.parse import quote, urlencode
+import base64
+
+def workspace_auth(authorization):
+    access = os.environ.get("STUDIO_ACCESS_TOKEN", "")
+    if not access or not secrets.compare_digest(authorization, "Bearer " + access):
+        raise HTTPException(401, "Valid studio access token required")
+
+def github_api(path, method="GET", data=None):
+    token = os.environ.get("GITHUB_TOKEN", "")
+    if not token:
+        raise HTTPException(503, "Set GITHUB_TOKEN on the server")
+    req = Request("https://api.github.com" + path,
+        data=json.dumps(data).encode() if data is not None else None,
+        headers={"Authorization":"Bearer " + token, "Accept":"application/vnd.github+json",
+                 "Content-Type":"application/json", "User-Agent":"iFixAi-Studio"},
+        method=method)
+    try:
+        with urlopen(req, timeout=30) as response:
+            return json.loads(response.read(2000000))
+    except HTTPError as e:
+        raise HTTPException(e.code if e.code in (401,403,404,409,422,429) else 502, "GitHub request failed")
+    except (URLError, TimeoutError, ValueError):
+        raise HTTPException(502, "GitHub connection failed")
+
+import re
+def repo_path(repo):
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo) or any(p in (".","..") for p in repo.split("/")):
+        raise HTTPException(400, "Invalid repository")
+    return "/repos/" + repo
+
+def file_path(path):
+    if not path or any(p in ("", ".", "..") for p in path.split("/")) or "\\" in path:
+        raise HTTPException(400, "Invalid file path")
+    return quote(path, safe="/")
+
+@app.get("/workspace/repos")
+def workspace_repos(authorization: str = Header(default="")):
+    workspace_auth(authorization)
+    items = github_api("/user/repos?per_page=100&sort=updated")
+    return [{"name":x["full_name"],"branch":x["default_branch"]} for x in items]
+
+@app.get("/workspace/tree")
+def workspace_tree(repo: str, branch: str, authorization: str = Header(default="")):
+    workspace_auth(authorization)
+    data = github_api(repo_path(repo) + "/git/trees/" + quote(branch,safe="") + "?recursive=1")
+    return {"truncated":data.get("truncated",False),"files":[x["path"] for x in data.get("tree",[]) if x["type"]=="blob"]}
+
+@app.get("/workspace/file")
+def workspace_file(repo: str, branch: str, path: str, authorization: str = Header(default="")):
+    workspace_auth(authorization)
+    data = github_api(repo_path(repo) + "/contents/" + file_path(path) + "?" + urlencode({"ref":branch}))
+    if not isinstance(data,dict) or data.get("type")!="file" or data.get("encoding")!="base64":
+        raise HTTPException(400,"Only small text files are supported")
+    try:
+        content = base64.b64decode(data["content"]).decode("utf-8")
+    except (ValueError, UnicodeDecodeError):
+        raise HTTPException(400,"Not a UTF-8 text file")
+    return {"content":content,"sha":data["sha"]}
+
+class SaveFile(BaseModel):
+    repo: str
+    branch: str
+    path: str
+    content: str = Field(max_length=1000000)
+    sha: str
+    message: str = Field(min_length=1,max_length=200)
+
+@app.post("/workspace/commit")
+def workspace_commit(body: SaveFile, authorization: str = Header(default="")):
+    workspace_auth(authorization)
+    if not body.branch or not re.fullmatch(r"[0-9a-f]{40}",body.sha):
+        raise HTTPException(400,"Branch and file SHA required")
+    data = github_api(repo_path(body.repo)+"/contents/"+file_path(body.path), "PUT",
+        {"message":body.message,"branch":body.branch,"sha":body.sha,
+         "content":base64.b64encode(body.content.encode()).decode()})
+    return {"sha":data["content"]["sha"],"commit":data["commit"]["sha"]}
+
 # Serve the actual Studio UI at the Wasmer app root. Keep API routes above this mount.
 DOCS_DIR = Path(__file__).resolve().parent.parent / "docs"
 app.mount("/", StaticFiles(directory=str(DOCS_DIR), html=True), name="studio")
