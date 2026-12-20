@@ -56,7 +56,7 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 import secrets
 from openrouter import review_code
-from openrouter_responses import MODEL_IDS as MODELS
+from models import MODELS
 
 @app.get('/ai/models')
 def ai_models(authorization: str = Header(default='')):
