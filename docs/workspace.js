@@ -4,6 +4,8 @@ root.innerHTML=`
 <h2>Developer Workspace</h2>
 <p>GitHub files, editor and AI tools. Use your studio access token. GitHub credentials stay on the server.</p>
 <label>Studio access token <input id="wsToken" type="password" autocomplete="off"></label>
+<label>OpenRouter API key <input id="wsApiKey" type="password" autocomplete="off" placeholder="Paste your OpenRouter key"></label>
+<div class="actions"><button id="wsSaveKey">Save API key on server</button><button id="wsKeyStatus" class="secondary">Check key status</button></div>
 <div class="actions"><button id="wsConnect">Load repositories</button></div>
 <label>Repository <select id="wsRepo"><option value="">Select repository</option></select></label>
 <label>Branch <input id="wsBranch" value="main"></label>
@@ -42,6 +44,8 @@ action("Connect",async()=>{if([...tabs.values()].some(f=>f.content!==f.original)
 action("Tree",async()=>{const q=new URLSearchParams({repo:el("Repo").value,branch:el("Branch").value});const d=await api("/workspace/tree?"+q);fill(el("Files"),[["","Select file"],...d.files.map(p=>[p,p])]);status(d.truncated?"File list truncated by GitHub.":"Files loaded.");});
 action("Open",async()=>{const repo=el("Repo").value,branch=el("Branch").value,path=el("Files").value;if(!repo||!branch||!path)throw Error("Select repository, branch and file.");save();const k=JSON.stringify([repo,branch,path]);if(!tabs.has(k)){const d=await api("/workspace/file?"+new URLSearchParams({repo,branch,path}));tabs.set(k,{repo,branch,path,sha:d.sha,content:d.content,original:d.content});}active=k;setValue(current().content);language(path);proposal=null;el("Apply").disabled=true;render();status("File opened.");});
 action("Commit",async()=>{const f=current();if(!f)throw Error("Open a file first.");save();if(f.content===f.original)throw Error("No changes.");if(!confirm("Commit "+f.path+" to "+f.repo+" / "+f.branch+"?"))return;const d=await api("/workspace/commit",{repo:f.repo,branch:f.branch,path:f.path,sha:f.sha,content:f.content,message:"Update "+f.path+" via iFixAi Studio"});f.sha=d.sha;f.original=f.content;render();status("Committed: "+d.commit);});
+action("SaveKey",async()=>{const key=el("ApiKey").value.trim();if(!key)throw Error("Paste your OpenRouter API key first.");await api("/ai/configure",{api_key:key});el("ApiKey").value="";status("API key saved in server memory. It is not stored in the browser or GitHub.");});
+action("KeyStatus",async()=>{const d=await api("/ai/status");status(d.configured?"OpenRouter API key is configured on this running server.":"OpenRouter API key is not configured.");});
 action("LoadModels",async()=>{const d=await api("/ai/models");fill(el("Model"),[["","Server default"],...d.models.map(m=>[m,m])]);status("Models loaded.");});
 async function ai(task,code){if(!confirm("Send this code to the configured AI provider?"))throw Error("Cancelled.");return await api("/ai/review",{task,code,model:el("Model").value||null});}
 action("Chat",async()=>{if(!current())throw Error("Open a file first.");save();const q=el("Question").value.trim();if(!q)throw Error("Enter a question.");const d=await ai("chat",("Question: "+q+"\n\nCode:\n"+current().content).slice(0,16000));el("Answer").textContent=d.report;status("AI response ready.");});
