@@ -1,5 +1,19 @@
-# Studio demo API
-This is a mock-only integration, not a live agent or AI auto-fix service. GitHub Pages cannot run Python. Deploy this directory to a Python web service separately (Python 3.12).
-Install: `pip install -r requirements.txt`
-Start: `uvicorn app:app --host 0.0.0.0 --port 8000` (use the platform PORT variable if required).
-Endpoints: GET /health, POST /demo. The demo uses fixed inputs and no API keys. It runs the installed PyPI ifixai package, not necessarily the current repository revision; install the repository instead for matching revisions. Public deployment requires authentication, rate limiting and resource limits before production. CORS is not authentication. No service is provisioned by this commit.
+# iFixAi Code Error Detector service
+
+This FastAPI service serves the standalone browser-based Code Error Detector
+from the repository's `docs/` directory.
+
+## Run locally
+
+```bash
+python -m pip install -r studio-api/requirements.txt
+uvicorn app:app --app-dir studio-api --host 0.0.0.0 --port 8080
+```
+
+## Endpoints
+
+- `GET /` — Code Error Detector web page.
+- `GET /health` — health check.
+
+The previous AI review, demo runner, and GitHub workspace API endpoints have
+been removed from this service. No API keys or GitHub tokens are required.
