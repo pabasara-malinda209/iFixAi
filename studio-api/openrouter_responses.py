@@ -4,6 +4,16 @@ import os
 from urllib.request import Request, urlopen
 
 
+_runtime_api_key = ""
+
+def set_runtime_api_key(value: str) -> None:
+    global _runtime_api_key
+    _runtime_api_key = value.strip()
+
+def has_api_key() -> bool:
+    return bool(os.environ.get("OPENROUTER_API_KEY") or _runtime_api_key)
+
+
 MODEL_IDS = (
     "prime-intellect/intellect-4:free",
     "langchain/raven-1:free",
@@ -22,7 +32,7 @@ MODEL_IDS = (
 
 
 def create_response(model: str, input_text: str, instructions: str = "") -> dict:
-    key = os.environ.get("OPENROUTER_API_KEY", "")
+    key = os.environ.get("OPENROUTER_API_KEY", "") or _runtime_api_key
     if not key:
         raise ValueError("OpenRouter is not configured")
     headers = {
